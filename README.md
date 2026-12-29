@@ -2,6 +2,8 @@
 
 Turn rough IT ticket notes into clean, searchable knowledge-base articles, with sensitive data removed before anything reaches an AI model.
 
+**Try it in your browser:** https://hhamoud211-spec.github.io/ticketnote-ai/
+
 > Personal project by Hamoud AlSaad. All examples use made-up data.
 
 ## The problem

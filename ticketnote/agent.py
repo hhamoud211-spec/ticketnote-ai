@@ -31,8 +31,8 @@ SECTIONS = ["Problem", "Symptoms", "Root cause", "Fix (step by step)", "Preventi
 CATEGORY_HINTS = [
     ("Security/Encryption", r"bitlocker|recovery key|tpm|encrypt"),
     ("Network/VPN", r"vpn|globalprotect|wifi|wi-fi|dns|network|proxy"),
-    ("Microsoft 365", r"outlook|teams|onedrive|office|excel|word|sharepoint|m365"),
     ("Printer", r"printer|print|spooler|toner"),
+    ("Microsoft 365", r"outlook|teams|onedrive|office|excel|word|sharepoint|m365"),
     ("Hardware/Drivers", r"driver|usb|camera|audio|display|monitor|bios|dock|reader"),
     ("Account/Access", r"password|locked|account|login|sign[- ]in|mfa"),
     ("Windows", r"windows|update|blue screen|bsod|profile|slow"),
@@ -89,11 +89,13 @@ def _offline_article(notes: str) -> str:
         else:
             out += [f"- {x}" for x in items]
         out.append("")
-    words = sorted({w for w in re.findall(r"[A-Za-z][A-Za-z0-9-]{2,}", notes)
-                    if w.lower() in {"bitlocker", "vpn", "globalprotect", "outlook", "teams", "onedrive",
+    words = {}
+    for w in re.findall(r"[A-Za-z][A-Za-z0-9-]{2,}", notes):
+        if (w.lower() in {"bitlocker", "vpn", "globalprotect", "outlook", "teams", "onedrive",
                                      "printer", "driver", "bios", "windows", "spooler", "dock", "password",
-                                     "dns", "nslookup", "manage-bde", "pangps", "firmware"} or w in {"TPM", "DNS", "BIOS"}},
-                   key=str.lower)
+                                     "dns", "nslookup", "manage-bde", "pangps", "firmware"} or w in {"TPM", "DNS", "BIOS"}):
+            words.setdefault(w.lower(), w)
+    words = sorted(words.values(), key=str.lower)
     out += ["## Keywords", ", ".join(words) or "—", "", "_Generated in offline demo mode (no AI model)._"]
     return "\n".join(out)
 

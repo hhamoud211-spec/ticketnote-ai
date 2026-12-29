@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TicketNote AI – Live demo</title>
+<meta name="description" content="Paste rough IT ticket notes and get a clean, redacted knowledge-base article. Runs fully in your browser.">
+<meta property="og:title" content="TicketNote AI – Live demo">
+<meta property="og:description" content="Rough IT ticket notes in. Clean, safe knowledge-base article out. Try it in your browser.">
+<style>
+:root { --navy:#0b1f3a; --navy2:#102c52; --blue:#1b4fa0; --sky:#7fb3ff; --ink:#1a2433; --muted:#5b6b82; --line:#dfe6f0; --bg:#f4f7fb; --red:#d64545; --green:#1f9d6b; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
+header { background: linear-gradient(160deg, var(--navy), var(--navy2)); color:#fff; padding: 40px 20px 72px; }
+.wrap { max-width: 1120px; margin: 0 auto; }
+.tag { color: var(--sky); font-weight:700; letter-spacing:2px; font-size:13px; text-transform:uppercase; }
+h1 { font-size: clamp(32px, 5vw, 48px); margin: 6px 0 8px; letter-spacing:-1px; }
+header p { color:#c3d1e6; font-size: 18px; margin: 0; max-width: 680px; }
+.steps { display:flex; flex-wrap:wrap; gap:10px; margin-top:22px; }
+.steps span { border:1px solid rgba(127,179,255,.4); background:rgba(127,179,255,.1); color:#dbe8ff; padding:6px 14px; border-radius:999px; font-size:14px; font-weight:600; }
+main { margin-top: -44px; padding: 0 20px 40px; }
+.grid { display:grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+.card { background:#fff; border:1px solid var(--line); border-radius:16px; box-shadow: 0 6px 24px rgba(11,31,58,.08); padding: 20px; }
+.card h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 1.2px; margin: 0 0 12px; color: var(--muted); display:flex; align-items:center; gap:8px; }
+.dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+textarea { width:100%; min-height: 260px; resize: vertical; border:1px solid var(--line); border-radius:10px; padding:12px; font: 14px/1.6 ui-monospace, "Cascadia Code", Consolas, monospace; color:var(--ink); background:#fbfcfe; }
+textarea:focus { outline: 2px solid var(--sky); border-color: transparent; }
+.row { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; align-items:center; }
+button { font: 600 14px Inter, system-ui, sans-serif; border-radius: 10px; padding: 10px 16px; cursor:pointer; border:1px solid var(--line); background:#fff; color:var(--ink); }
+button.primary { background: var(--blue); color:#fff; border-color: var(--blue); }
+button.primary:hover { background:#163f80; }
+button:hover { border-color: var(--sky); }
+.small { font-size: 13px; color: var(--muted); }
+.redacted { margin-top: 16px; font: 13px/1.7 ui-monospace, Consolas, monospace; white-space: pre-wrap; background:#0b1a2e; color:#c9d6e8; border-radius:10px; padding:12px 14px; min-height: 60px; }
+.ph { background:#2a4a7a; color:#d7e6ff; border-radius:5px; padding:0 4px; font-weight:700; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.chip { background:#fdecec; color:var(--red); border-radius:999px; padding:3px 10px; font-size:12px; font-weight:700; }
+.chip.ok { background:#e6f6ef; color:var(--green); }
+.article h1 { font-size: 22px; margin: 0 0 6px; color: var(--navy); letter-spacing: -.3px; }
+.article .cat { display:inline-block; background:#e3edff; color:var(--blue); font-weight:700; font-size:12px; padding:3px 10px; border-radius:999px; }
+.article h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--blue); margin: 16px 0 4px; }
+.article ul, .article ol { margin: 4px 0; padding-left: 22px; }
+.article p { margin: 4px 0; }
+.empty { color: var(--muted); font-style: italic; }
+.note { margin-top: 20px; font-size: 14px; color: var(--muted); background:#fff; border:1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+footer { text-align:center; color: var(--muted); font-size: 14px; padding: 10px 20px 40px; }
+footer a, .note a { color: var(--blue); font-weight:600; text-decoration:none; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--navy); color:#fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; }
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="tag">Personal AI project · Live demo</div>
+    <h1>TicketNote AI</h1>
+    <p>Paste the rough notes from an IT ticket you solved. TicketNote removes sensitive data, then turns the notes into a clean knowledge-base article the next technician can use.</p>
+    <div class="steps"><span>1 · Redact sensitive data</span><span>2 · Write the KB article</span><span>Runs in your browser: nothing is sent anywhere</span></div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="grid">
+      <section class="card">
+        <h2><span class="dot" style="background:#ff7a7a"></span>Technician notes</h2>
+        <textarea id="notes" spellcheck="false" placeholder="Paste your ticket notes here..."></textarea>
+        <div class="row">
+          <button class="primary" id="go">Generate article</button>
+          <button data-sample="bitlocker">Sample: BitLocker</button>
+          <button data-sample="vpn">Sample: VPN</button>
+          <button data-sample="printer">Sample: Printer</button>
+        </div>
+        <h2 style="margin-top:20px"><span class="dot" style="background:#7fb3ff"></span>What an AI model would receive</h2>
+        <div class="redacted" id="redacted"><span class="empty">Redacted notes appear here.</span></div>
+        <div class="chips" id="chips"></div>
+      </section>
+
+      <section class="card">
+        <h2><span class="dot" style="background:#5ee6a8"></span>Knowledge-base article</h2>
+        <div class="article" id="article"><p class="empty">Pick a sample or paste notes, then press "Generate article".</p></div>
+        <div class="row"><button id="copy">Copy as Markdown</button><span class="small" id="mode">Demo mode: rule-based writer. The full version uses Claude, ChatGPT or Gemini.</span></div>
+      </section>
+    </div>
+
+    <div class="note">
+      This demo uses made-up data and runs fully in your browser. The Python version sends <b>only the redacted text</b> to Claude, ChatGPT or Gemini to write a richer article.
+      Source code: <a href="https://github.com/hhamoud211-spec/ticketnote-ai">github.com/hhamoud211-spec/ticketnote-ai</a>
+    </div>
+  </div>
+</main>
+
+<footer>Built by <a href="https://www.linkedin.com/in/hamoud-alsaad">Hamoud AlSaad</a> · Personal project · Redaction is pattern-based: always review before sharing real data.</footer>
+<div class="toast" id="toast">Copied</div>
+
+<script>
+// ---------- Redaction (same rules as ticketnote/redact.py) ----------
+const PATTERNS = [
+  ["EMAIL", /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g],
+  ["URL", /\bhttps?:\/\/[^\s)]+/gi],
+  ["IP", /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g],
+  ["MAC", /\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b/g],
+  ["PHONE", /(?<!\w)(?:\+?966|0)5\d(?:[\s-]?\d){7}(?!\w)/g],
+  ["RECOVERY_KEY", /\b\d{6}(?:-\d{6}){7}\b/g],
+  ["PATH", /\b[A-Za-z]:\\(?:[^\\\s]+\\)*[^\\\s]*|\\\\[^\s]+/g],
+  ["USER", /\b[A-Za-z0-9_-]+\\[A-Za-z0-9._-]+\b/g],
+  ["HOST", /\b(?:[A-Z]{2,5}-){1,2}[A-Z0-9]{3,8}\b|\b(?:PC|LT|WS|DT)\d{4,}\b/g],
+  ["TICKET", /\b(?:INC|REQ|RITM|CHG|WO)\d{5,}\b/gi],
+];
+const LABELED_USER = /\buser(?:name)?\s*[:=]\s*([A-Za-z][A-Za-z0-9._-]{2,})/gi;
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+function redact(text) {
+  const found = {}, seen = {}, counters = {};
+  const sub = kind => (m) => {
+    const value = m.trim();
+    if (!value || (value.startsWith("[") && value.endsWith("]"))) return m;
+    if (!(value in seen)) {
+      counters[kind] = (counters[kind] || 0) + 1;
+      const ph = `[${kind}_${counters[kind]}]`;
+      seen[value] = ph; found[ph] = value;
+    }
+    return m.slice(0, m.length - m.trimStart().length) + seen[value];
+  };
+  for (const [kind, re] of PATTERNS) text = text.replace(re, sub(kind));
+  const names = new Set([...text.matchAll(LABELED_USER)].map(x => x[1]));
+  for (const name of names) {
+    if (!name.startsWith("[")) text = text.replace(new RegExp(`(?<![\\w\\\\])${esc(name)}(?!\\w)`, "g"), sub("USER"));
+  }
+  return { text, found };
+}
+
+// ---------- Offline article writer (same rules as ticketnote/agent.py) ----------
+const SECTIONS = ["Problem", "Symptoms", "Root cause", "Fix (step by step)", "Prevention"];
+const CATEGORY_HINTS = [
+  ["Security/Encryption", /bitlocker|recovery key|tpm|encrypt/],
+  ["Network/VPN", /vpn|globalprotect|wifi|wi-fi|dns|network|proxy/],
+  ["Printer", /printer|print|spooler|toner/],
+  ["Microsoft 365", /outlook|teams|onedrive|office|excel|word|sharepoint|m365/],
+  ["Hardware/Drivers", /driver|usb|camera|audio|display|monitor|bios|dock|reader/],
+  ["Account/Access", /password|locked|account|login|sign[- ]in|mfa/],
+  ["Windows", /windows|update|blue screen|bsod|profile|slow/],
+];
+const RULES = [
+  ["Symptoms", /^(symptom|error|issue|user (said|reported|says)|reported|getting|cannot|can't|unable)/i],
+  ["Root cause", /^(cause|root cause|because|found|turned out|reason)/i],
+  ["Fix (step by step)", /^(fix|fixed|did|step|ran|run|restart|reinstall|install|cleared|updated|reset|removed|added|suspend|unlock|re-?enabled|enabled|disabled|changed|checked)/i],
+  ["Prevention", /^(prevent|next time|tip|note|avoid)/i],
+];
+const KEYWORDS = new Set(["bitlocker","vpn","globalprotect","outlook","teams","onedrive","printer","driver","bios","windows","spooler","dock","password","dns","nslookup","manage-bde","pangps","firmware"]);
+
+function category(text) { const low = text.toLowerCase(); for (const [n, re] of CATEGORY_HINTS) if (re.test(low)) return n; return "Other"; }
+
+function buildArticle(notes) {
+  const lines = notes.split("\n").map(l => l.replace(/^[\s\-•*\t]+|[\s\-•*\t]+$/g, "")).filter(Boolean);
+  const buckets = Object.fromEntries(SECTIONS.map(s => [s, []]));
+  for (const line of lines) {
+    const rest = line.replace(/\[[A-Z_]+_\d+\]|\b(user|host|ip|email|mobile|phone|ticket|called)\b|[(),:]/gi, "");
+    if ((rest.match(/[A-Za-z]{3,}/g) || []).length < 2) continue;
+    const body = /^[A-Za-z ]{2,20}:/.test(line) ? line.replace(/^[A-Za-z ]{2,20}:\s*/, "") : line;
+    const hit = RULES.find(([, re]) => re.test(line));
+    buckets[hit ? hit[0] : "Problem"].push(body);
+  }
+  const title = (buckets["Problem"][0] || lines[0] || "Untitled issue").replace(/\.$/, "").slice(0, 80);
+  const wm = new Map(); (notes.match(/[A-Za-z][A-Za-z0-9-]{2,}/g) || []).filter(w => KEYWORDS.has(w.toLowerCase()) || ["TPM","DNS","BIOS"].includes(w)).forEach(w => { if (!wm.has(w.toLowerCase())) wm.set(w.toLowerCase(), w); });
+  const words = [...wm.values()].sort((a, b) => a.toLowerCase() < b.toLowerCase() ? -1 : 1);
+  const md = [`# ${title}`, `**Category:** ${category(notes)}`, ""];
+  for (const s of SECTIONS) {
+    md.push(`## ${s}`);
+    const items = buckets[s].length ? buckets[s] : [s === "Root cause" ? "Not confirmed" : "Not recorded"];
+    md.push(...items.map((x, i) => s.startsWith("Fix") ? `${i + 1}. ${x}` : `- ${x}`), "");
+  }
+  md.push("## Keywords", words.join(", ") || "—");
+  return { title, category: category(notes), buckets, words, markdown: md.join("\n") + "\n" };
+}
+
+// ---------- UI ----------
+const SAMPLES = {
+  bitlocker: `Laptop LT-48213 asking for BitLocker recovery key after BIOS update
+user: jsmith (CORP\\jsmith) called, email john.smith@example.com, mobile 0551234567
+ticket INC0098123
+error: BitLocker recovery screen on every boot since Monday
+found BIOS was updated by the vendor tool without suspending BitLocker, TPM measurements changed
+did: got the recovery key from AD for the user, key 123456-234567-345678-456789-567890-678901-789012-890123
+ran manage-bde -protectors -disable C: then restarted, then manage-bde -protectors -enable C:
+checked tpm.msc, TPM ready
+next time suspend BitLocker before any BIOS update: Suspend-BitLocker -MountPoint "C:" -RebootCount 1`,
+  vpn: `GlobalProtect VPN stuck on "connecting" for a remote user
+user said VPN worked yesterday, now stuck on connecting at home
+user: aahmed  host PC204518 IP 10.20.30.44
+found home router DNS was blocking the portal address
+fix: set adapter DNS to automatic, flushed DNS with ipconfig /flushdns
+restarted the PanGPS service and reconnected
+tip: if the portal does not resolve, test with nslookup before reinstalling the client`,
+  printer: `Printer jobs stuck in queue on shared office printer
+reported by user: sara.k (sara.k@example.com), ticket REQ0045671
+cannot print, jobs show "Error - Printing" and stay in the queue
+found the print spooler service hung after a driver update
+restarted the Print Spooler service and cleared C:\\Windows\\System32\\spool\\PRINTERS
+reinstalled the printer driver from the vendor package
+prevent: test new printer drivers on one PC before rolling out`,
+};
+
+const $ = id => document.getElementById(id);
+const html = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let lastMarkdown = "";
+
+function run() {
+  const notes = $("notes").value.trim();
+  if (!notes) { $("article").innerHTML = '<p class="empty">Paste some notes first.</p>'; return; }
+  const r = redact(notes);
+  $("redacted").innerHTML = html(r.text).replace(/\[[A-Z_]+_\d+\]/g, m => `<span class="ph">${m}</span>`);
+  const counts = {};
+  Object.keys(r.found).forEach(ph => { const k = ph.slice(1, -1).replace(/_\d+$/, "").replace("_", " ").toLowerCase(); counts[k] = (counts[k] || 0) + 1; });
+  const total = Object.keys(r.found).length;
+  $("chips").innerHTML = total
+    ? `<span class="chip ok">${total} sensitive value${total > 1 ? "s" : ""} removed</span>` + Object.entries(counts).map(([k, v]) => `<span class="chip">${v} ${k}</span>`).join("")
+    : '<span class="chip ok">No sensitive values found</span>';
+  const a = buildArticle(r.text);
+  lastMarkdown = a.markdown;
+  let out = `<h1>${html(a.title)}</h1><span class="cat">${html(a.category)}</span>`;
+  for (const s of SECTIONS) {
+    const items = a.buckets[s].length ? a.buckets[s] : [s === "Root cause" ? "Not confirmed" : "Not recorded"];
+    const li = items.map(x => `<li>${html(x)}</li>`).join("");
+    out += `<h3>${s}</h3>` + (s.startsWith("Fix") ? `<ol>${li}</ol>` : `<ul>${li}</ul>`);
+  }
+  out += `<h3>Keywords</h3><p>${html(a.words.join(", ") || "—")}</p>`;
+  $("article").innerHTML = out;
+}
+
+$("go").onclick = run;
+document.querySelectorAll("[data-sample]").forEach(b => b.onclick = () => { $("notes").value = SAMPLES[b.dataset.sample]; run(); });
+$("copy").onclick = async () => {
+  if (!lastMarkdown) return;
+  try { await navigator.clipboard.writeText(lastMarkdown); } catch (e) { const t = document.createElement("textarea"); t.value = lastMarkdown; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+  $("toast").classList.add("show"); setTimeout(() => $("toast").classList.remove("show"), 1400);
+};
+$("notes").value = SAMPLES.vpn; run();
+</script>
+</body>
+</html>

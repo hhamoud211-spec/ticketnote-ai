@@ -1,0 +1,7 @@
+GlobalProtect VPN stuck on "connecting" for a remote user
+user said VPN worked yesterday, now stuck on connecting at home
+user: aahmed  host PC204518 IP 10.20.30.44
+found home router DNS was blocking the portal address
+fix: set adapter DNS to automatic, flushed DNS with ipconfig /flushdns
+restarted the PanGPS service and reconnected
+tip: if the portal does not resolve, test with nslookup before reinstalling the client

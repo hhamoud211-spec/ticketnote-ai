@@ -1,0 +1,9 @@
+Laptop LT-48213 asking for BitLocker recovery key after BIOS update
+user: jsmith (CORP\jsmith) called, email john.smith@example.com, mobile 0551234567
+ticket INC0098123
+error: BitLocker recovery screen on every boot since Monday
+found BIOS was updated by the vendor tool without suspending BitLocker, TPM measurements changed
+did: got the recovery key from AD for the user, key 123456-234567-345678-456789-567890-678901-789012-890123
+ran manage-bde -protectors -disable C: then restarted, then manage-bde -protectors -enable C:
+checked tpm.msc, TPM ready
+next time suspend BitLocker before any BIOS update: Suspend-BitLocker -MountPoint "C:" -RebootCount 1
